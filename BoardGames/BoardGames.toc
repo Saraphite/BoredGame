@@ -1,0 +1,23 @@
+## Interface: 11509
+## Title: Board Games
+## Notes: Play board games with your party.
+## Version: 0.1.0
+## SavedVariables: BoardGamesDB
+
+Core\Init.lua
+Core\Util.lua
+Core\Serialize.lua
+Core\Net.lua
+Core\Registry.lua
+Core\Session.lua
+Core\SessionHost.lua
+
+UI\Window.lua
+UI\GridBoard.lua
+UI\HomePanel.lua
+UI\LobbyPanel.lua
+UI\GamePanel.lua
+UI\InvitePopup.lua
+
+Games\Connect4\Rules.lua
+Games\Connect4\View.lua
