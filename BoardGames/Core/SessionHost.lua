@@ -88,7 +88,9 @@ function Session:Rematch()
   if not s or not s.isHost or s.status ~= "finished" then return false end
   local members = BG.GroupMembers()
   for _, player in ipairs(s.seats) do
-    if not members[player] then return false, BG.ShortName(player) .. " has left the group" end
+    if members and not members[player] then
+      return false, BG.ShortName(player) .. " has left the group"
+    end
     if s.departed and s.departed[player] then
       return false, BG.ShortName(player) .. " has left the table"
     end
@@ -227,11 +229,12 @@ Net:On("JOIN", function(sender, msg)
     return
   end
   local refusal
+  local members = BG.GroupMembers() -- nil if names are hidden; allow then
   if s.status ~= "lobby" then
     refusal = "the game has already started"
   elseif #s.seats >= s.max then
     refusal = "the table is full"
-  elseif not BG.GroupMembers()[sender] then
+  elseif members and not members[sender] then
     refusal = "you're not in the group"
   end
   if refusal then

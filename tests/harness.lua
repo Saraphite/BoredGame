@@ -4,6 +4,13 @@
 local H = {}
 local unpack = unpack or table.unpack
 
+-- Stand-in for a Midnight "secret value": any use other than issecretvalue
+-- (concatenating, comparing as a name) makes a test fail loudly.
+H.SECRET = setmetatable({}, {
+  __concat = function() error("used a secret value", 2) end,
+  __eq = function() error("compared a secret value", 2) end,
+})
+
 -- run.lua points these at the repo before loading anything.
 H.ROOT = "."
 H.ADDON = "./BoardGames/"
@@ -148,6 +155,7 @@ function H.NewClient(world, name, realm, savedDB)
   env.SlashCmdList = {}
   env.UnitName = function(unit)
     if unit == "player" then return name end
+    if client.secretNames then return H.SECRET end -- Midnight "secret value"
     local i = tonumber(unit:match("^party(%d)$"))
     local others = {}
     for _, c in ipairs(world:GroupMembersOf(client)) do
@@ -169,8 +177,10 @@ function H.NewClient(world, name, realm, savedDB)
       world.timers[#world.timers + 1] = { at = world.time + seconds, fn = fn, client = client }
     end,
   }
+  env.issecretvalue = function(v) return v == H.SECRET end
   env.C_ChatInfo = {
     RegisterAddonMessagePrefix = function() return true end,
+    InChatMessagingLockdown = function() return client.lockdown == true end,
     SendAddonMessage = function(prefix, text, chatType, target)
       return world:Send(client, prefix, text, chatType, target)
     end,

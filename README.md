@@ -1,4 +1,4 @@
-# Board Games (WoW Classic addon)
+# Board Games (WoW: Forever addon)
 
 Play board games with your party. A shared core handles invites, seats,
 turns, networking and saving; each game is a module that supplies its rules
@@ -6,16 +6,27 @@ and its board view. Connect 4 is the first game.
 
 ## Install
 
-Copy or link the `BoardGames` folder into your Classic install's
-`Interface\AddOns` folder. A junction keeps it in sync while you develop:
+Copy or link the `BoardGames` folder into your Forever install's
+`Interface\AddOns` folder (`World of Warcraft\_forever_\Interface\AddOns`).
+A junction keeps it in sync while you develop:
 
 ```powershell
-New-Item -ItemType Junction -Path "C:\Program Files (x86)\World of Warcraft\_classic_era_\Interface\AddOns\BoardGames" -Target "C:\W\BoardGame\BoardGames"
+New-Item -ItemType Junction -Path "C:\Program Files (x86)\World of Warcraft\_forever_\Interface\AddOns\BoardGames" -Target "C:\W\BoardGame\BoardGames"
 ```
 
-The `.toc` targets Classic Era 1.15.9 (`## Interface: 11509`). If the addon
+The `.toc` targets Forever 1.60.1 (`## Interface: 16001`). If the addon
 shows as out of date, run `/dump select(4, GetBuildInfo())` in game and put
 that number in `BoardGames.toc`.
+
+Forever runs on the modern (Midnight) client, so its addon restrictions
+apply:
+
+- **Trial accounts can't send addon messages**, so they can't host or play.
+- **Addon messages can be blocked**, for example in instanced combat. Moves
+  wait in a queue and go out when messaging is allowed again.
+- **Group members' names can be hidden** ("secret values"). While they are,
+  the addon skips its "has this player left the group?" checks rather than
+  ending games by mistake.
 
 ## Play
 
@@ -78,7 +89,8 @@ luajit tests/run.lua
 
 This compiles every file in the `.toc`, runs the serializer and Connect 4
 rules tests, and plays whole games between three simulated clients (invites,
-moves, wins, rematches, reloads, players leaving).
+moves, wins, rematches, reloads, players leaving, messaging lockdowns and
+hidden names).
 
 ## Textures
 

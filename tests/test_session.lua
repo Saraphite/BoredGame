@@ -195,6 +195,28 @@ return {
     H.eq(why, "Connect 4 versions differ", "reason")
   end },
 
+  { "messages wait out a messaging lockdown", function()
+    local world, alice, bob = startGame()
+    alice.lockdown = true
+    drop(world, alice, 4)
+    H.eq(cell(alice, 1, 4), 1, "host applied the move")
+    H.eq(cell(bob, 1, 4), 0, "but couldn't send it yet")
+    alice.lockdown = false
+    world:Run(3)
+    H.eq(cell(bob, 1, 4), 1, "delivered once the lockdown lifted")
+  end },
+
+  { "hidden group names don't end the game", function()
+    local world, alice, bob, carol = startGame()
+    alice.secretNames = true
+    world:SetGroup({ alice, bob, carol }) -- fires a roster update
+    world:Run(3)
+    H.eq(alice:Session().status, "playing", "nobody was kicked")
+    alice.secretNames = false
+    drop(world, alice, 2)
+    H.eq(cell(bob, 1, 2), 1, "play continues")
+  end },
+
   { "big messages are split and reassembled", function()
     local world, alice, bob = setup()
     local got

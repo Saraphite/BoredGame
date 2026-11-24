@@ -262,6 +262,7 @@ local rosterCheckPending = false
 
 function Session:CheckRoster()
   local members = BG.GroupMembers()
+  if not members then return end -- names hidden right now; check later
   local changed = false
   for sid, invite in pairs(self.invites) do
     if not members[invite.host] then

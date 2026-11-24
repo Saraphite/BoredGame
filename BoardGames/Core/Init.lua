@@ -118,8 +118,11 @@ function BG.GroupChannel()
   return nil
 end
 
--- Set of full names in the group, always including the player.
+-- Set of full names in the group, always including the player. Returns nil
+-- if the client is hiding names as "secret values" (Midnight-era clients,
+-- e.g. in instanced combat): callers must then skip membership checks.
 function BG.GroupMembers()
+  local isSecret = issecretvalue
   local members = {}
   members[BG.PlayerName()] = true
   local unitPrefix, count
@@ -132,6 +135,7 @@ function BG.GroupMembers()
   end
   for i = 1, count do
     local name, realm = UnitName(unitPrefix .. i)
+    if isSecret and (isSecret(name) or isSecret(realm)) then return nil end
     if name and name ~= UNKNOWNOBJECT then
       -- UnitName gives "Pyrewood Village"; message senders use the
       -- normalized "PyrewoodVillage".

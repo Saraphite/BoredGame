@@ -1,6 +1,7 @@
 -- Addon-message transport: serializes tables, splits anything over the
 -- 255-byte limit into chunks, throttles sends and dispatches by message type.
--- Uses ChatThrottleLib when another addon has loaded it.
+-- Uses ChatThrottleLib when another addon has loaded it, and holds messages
+-- while the client blocks addon messaging.
 local _, ns = ...
 local BG = ns.BG
 local Serialize = BG.Serialize
@@ -40,16 +41,38 @@ local function isThrottled(result)
       or result == SendResult.ChannelThrottle
 end
 
+-- Midnight-era clients (which Forever runs on) can block addon messages,
+-- e.g. during instanced combat. Hold the queue until that lifts rather than
+-- losing moves. Older clients don't have this function.
+local function inLockdown()
+  local check = C_ChatInfo.InChatMessagingLockdown
+  return check and check() or false
+end
+
 local function processQueue()
-  while tokens >= 1 and #queue > 0 do
+  if inLockdown() then
+    queueFrame:Show() -- OnUpdate keeps checking
+    return
+  end
+  local ctl = ChatThrottleLib
+  while #queue > 0 do
     local item = queue[1]
-    local result = C_ChatInfo.SendAddonMessage(Net.PREFIX, item.text, item.chatType, item.target)
-    if isThrottled(result) then
-      tokens = 0 -- server says slow down; retry this item later
-      break
+    if ctl and ctl.SendAddonMessage then
+      -- Another addon loaded ChatThrottleLib; let it share the bandwidth.
+      ctl:SendAddonMessage("NORMAL", Net.PREFIX, item.text, item.chatType, item.target, Net.PREFIX)
+    else
+      if tokens < 1 then break end
+      local result = C_ChatInfo.SendAddonMessage(Net.PREFIX, item.text, item.chatType, item.target)
+      if isThrottled(result) then
+        tokens = 0 -- server says slow down; retry this item later
+        break
+      end
+      if type(result) == "number" and SendResult and result ~= SendResult.Success then
+        BG:Debug("send failed, result", result)
+      end
+      tokens = tokens - 1
     end
     table.remove(queue, 1)
-    tokens = tokens - 1
   end
   if #queue > 0 then queueFrame:Show() else queueFrame:Hide() end
 end
@@ -60,11 +83,6 @@ queueFrame:SetScript("OnUpdate", function(_, elapsed)
 end)
 
 local function sendText(text, chatType, target)
-  local ctl = ChatThrottleLib
-  if ctl and ctl.SendAddonMessage then
-    ctl:SendAddonMessage("NORMAL", Net.PREFIX, text, chatType, target, Net.PREFIX)
-    return
-  end
   queue[#queue + 1] = { text = text, chatType = chatType, target = target }
   processQueue()
 end
